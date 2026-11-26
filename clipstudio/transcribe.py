@@ -6,8 +6,30 @@ import re
 from . import util
 
 
-def extract_audio(video, wav):
-    util.run(["ffmpeg", "-y", "-v", "error", "-i", video, "-vn", "-ac", "1", "-ar", "16000", wav])
+def extract_audio(video, wav, rng=None):
+    cmd = ["ffmpeg", "-y", "-v", "error"]
+    if rng:
+        cmd += ["-ss", f"{rng[0]:.3f}", "-t", f"{rng[1] - rng[0]:.3f}"]
+    util.run(cmd + ["-i", video, "-vn", "-ac", "1", "-ar", "16000", wav])
+
+
+def parse_range(text):
+    """„05:00-12:30“ oder „300-750“ → (300.0, 750.0)"""
+    def sec(x):
+        parts = [float(p) for p in x.strip().split(":")]
+        v = 0.0
+        for p in parts:
+            v = v * 60 + p
+        return v
+    a, b = text.split("-")
+    a, b = sec(a), sec(b)
+    if b <= a:
+        raise ValueError("Ende muss nach dem Anfang liegen")
+    return a, b
+
+
+def _shift(words, off):
+    return [dict(w, start=round(w["start"] + off, 3), end=round(w["end"] + off, 3)) for w in words]
 
 
 def prompt_for(cfg):
@@ -76,21 +98,22 @@ def merge(a, b):
     return out
 
 
-def transcribe(video, proj_dir, cfg, import_a=None, import_b=None):
+def transcribe(video, proj_dir, cfg, import_a=None, import_b=None, rng=None):
+    off = rng[0] if rng else 0.0
     if import_a:
         print("  Importiere vorbereitetes Transkript A")
         a = util.load(import_a)
     else:
         wav = os.path.join(proj_dir, "audio.wav")
-        extract_audio(video, wav)
-        a = run_asr(wav, cfg["asr"]["model_a"], cfg)
+        extract_audio(video, wav, rng)
+        a = _shift(run_asr(wav, cfg["asr"]["model_a"], cfg), off)
     if import_b:
         print("  Importiere vorbereitetes Transkript B")
         b = util.load(import_b)
     elif import_a:
         b = a
     else:
-        b = run_asr(os.path.join(proj_dir, "audio.wav"), cfg["asr"]["model_b"], cfg)
+        b = _shift(run_asr(os.path.join(proj_dir, "audio.wav"), cfg["asr"]["model_b"], cfg), off)
     a, b = normalize(a, cfg), normalize(b, cfg)
     util.save(os.path.join(proj_dir, "transcript_a.json"), a)
     util.save(os.path.join(proj_dir, "transcript_b.json"), b)

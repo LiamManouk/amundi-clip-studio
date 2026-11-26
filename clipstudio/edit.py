@@ -54,7 +54,7 @@ def _repair(ids, target, claims, cfg):
             if verify.check_clip(cand, claims, cfg):
                 continue
             new = verify.duration(cand, claims)
-            if new < 12:
+            if new < 5:  # kürzer ergibt keinen sinnvollen Clip; unter der Ziel-Länge wird gewarnt
                 continue
             dropped = [i for i in ids if i not in cand]
             bonus = -2 if all(by[i]["type"] == "Überleitung" for i in dropped) else 0
@@ -84,7 +84,10 @@ def apply(st, text, claims, words, cfg):
                         or (side == "end" and next(c for c in claims if c["id"] == i)["end"] <= cut + 0.35)]
                 issues = verify.check_clip(cand, claims, cfg) if cand else [{"text": "Clip wäre leer."}]
                 if not issues:
-                    step.update(accepted=True, result=f"{dur:.0f} s → {verify.duration(cand, claims):.0f} s")
+                    new = verify.duration(cand, claims)
+                    step.update(accepted=True, result=f"{dur:.0f} s → {new:.0f} s")
+                    if new < cfg["clip"]["min"]:
+                        step["warning"] = f"{new:.0f} s liegt unter der Ziel-Länge von {cfg['clip']['min']} s."
                     ids = cand; changed_content = True
                     entry["steps"].append(step); continue
                 issue = issues[0]
@@ -95,6 +98,8 @@ def apply(st, text, claims, words, cfg):
                 new = verify.duration(cand, claims)
                 step["repair"] = (f"An Claim-Grenze gekürzt: {dur:.0f} s → {new:.0f} s. "
                                   f"Entfällt ganz ({where}): {', '.join(dropped)}.")
+                if new < cfg["clip"]["min"]:
+                    step["warning"] = f"{new:.0f} s liegt unter der Ziel-Länge von {cfg['clip']['min']} s."
                 ids = cand; changed_content = True
             else:
                 step["repair"] = "Keine Kürzung möglich, ohne einen Claim zu trennen. Clip bleibt unverändert."

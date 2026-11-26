@@ -36,6 +36,8 @@ def keep_intervals(s, e, cw, cfg):
                     keep.append((cur, a))
                 cur = max(cur, b)
                 stats["pausen"] += 1
+        if not w["w"]:
+            continue
         if w["w"].lower().strip(",.!?;:") in fillers:
             if w["start"] > cur:
                 keep.append((cur, w["start"]))
@@ -211,7 +213,7 @@ def render(proj, st, words, claims, cfg):
     clip_dir = st["dir"]
     fillers = set(cfg["fillers"])
     words_out = [{"w": w["w"], "s": m(w["start"]), "e": m(w["end"]), "i": w["i"]}
-                 for w in cw if w["w"].lower().strip(",.!?;:") not in fillers]
+                 for w in cw if w["w"] and w["w"].lower().strip(",.!?;:") not in fillers]
     subs = cues(words_out, 2 * line_limit(st.get("style", {})))
     lowers, last = [], None
     for seg in layout:
@@ -247,7 +249,7 @@ def render(proj, st, words, claims, cfg):
         g.append(f"[as{i}]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.01,"
                  f"afade=t=out:st={max(0, d - 0.015):.3f}:d=0.015[a{i}]")
     g.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[cv][ca]")
-    fontsdir = os.path.dirname(font) if font else None
+    fontsdir = os.path.dirname(font).replace("\\", "/") if font else None
     g.append(f"[cv]subtitles=subs.ass" + (f":fontsdir='{fontsdir}'" if fontsdir else "") + "[sv]")
     if use_logo:
         li = 4 if not has_audio else 3

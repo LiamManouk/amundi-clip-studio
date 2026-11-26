@@ -54,12 +54,36 @@ clipstudio export K1
 clipstudio briefing
 ```
 
+Nur einen Ausschnitt transkribieren (spart Zeit auf dem Laptop):
+
+```bash
+clipstudio ingest event.mov --range 05:00-15:00
+```
+
 Ohne Whisper-Lauf (z. B. für die Demo): ein vorbereitetes Transkript importieren.
 `examples/make_fixture.py` zeigt das Format (Liste von Wörtern mit `w`, `start`, `end`, `p`).
 
 ```bash
 clipstudio ingest event.mov --transcript-a transcript_a.json --transcript-b transcript_b.json
 ```
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest -q tests
+```
+
+Die Tests decken ab: Abgleich der zwei Modelle, Claims und Disclaimer, Prüfschicht (Schnitt im Claim,
+Antwort ohne Frage), Zahlen-Firewall, Ähm- und Pausen-Schnitt, Feedback-Reparatur an Claim-Grenzen,
+Sicherheitswert und Freigabe-Kopplung, Sprecher-Tracking (inkl. Kameraschnitt, synthetisch),
+Prüfung von KI-Antworten sowie den kompletten Ablauf mit ffmpeg bis zum Export.
+Bei jedem Push laufen sie automatisch auf GitHub Actions.
+
+## Laufzeit
+
+Spracherkennung ist der langsame Teil. Standard: `large-v3-turbo` (Modell A) und `small` (Modell B).
+Auf einem Laptop ohne GPU lohnt sich `--range` für einen 10-Minuten-Ausschnitt. Mit NVIDIA-GPU läuft beides deutlich schneller.
 
 ## Datenhoheit
 
@@ -77,5 +101,5 @@ clipstudio ingest event.mov --transcript-a transcript_a.json --transcript-b tran
 
 - Disclaimer-Texte in `config.py` sind Beispiele und müssen von Compliance kommen.
 - Ohne Gemini arbeiten Claims und Vorschläge regelbasiert (Satzgrenzen, Stichwörter). Das funktioniert, ist aber gröber.
-- Das Sprecher-Tracking nutzt Gesichtserkennung und Mundbewegung von OpenCV. Es ist für statische Studiokameras gedacht und vor dem Einsatz an echtem Material zu prüfen.
+- Das Sprecher-Tracking nutzt Gesichtserkennung (OpenCV) und Mundbewegung. Die Logik ist mit synthetischen Videos getestet (Sprecherwechsel, beide sprechen, Kameraschnitt); an echten Studioaufnahmen ist sie noch zu prüfen.
 - Die Schwellen des Sicherheitswerts (0,9 / 0,6) sind Startwerte und werden mit echten Korrekturen kalibriert.

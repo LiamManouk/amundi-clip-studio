@@ -12,6 +12,15 @@ from . import briefing, config, edit, render, review, suggest, transcribe, util
 BAR = "─" * 60
 
 
+def ask(prompt, default=""):
+    """input(), das bei geschlossener Eingabe (Pipe, CI) den Standardwert nimmt statt abzustürzen."""
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        print()
+        return default
+
+
 def _now():
     return dt.datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -52,7 +61,12 @@ def cmd_ingest(a):
     util.save(os.path.join(a.project, "project.json"), {"video": video, "video_info": info, "created": _now()})
     print(f"\n1 · Video: {os.path.basename(video)} ({util.fmt(info['duration'])}, {info['width']}×{info['height']})")
     print("2 · Transkript mit Finanz-Kontext")
-    words = transcribe.transcribe(video, a.project, cfg, a.transcript_a, a.transcript_b)
+    rng = transcribe.parse_range(a.range) if a.range else None
+    if rng:
+        print(f"  Nur Ausschnitt {util.fmt(rng[0])}–{util.fmt(rng[1])}")
+    words = transcribe.transcribe(video, a.project, cfg, a.transcript_a, a.transcript_b, rng)
+    if not words:
+        sys.exit("Keine Sprache erkannt. Tonspur prüfen.")
     print("  Zerlege in Claims …")
     cl = claims_mod.build(words, cfg)
     util.save(os.path.join(a.project, "claims.json"), cl)
@@ -137,6 +151,8 @@ def cmd_feedback(a):
             print(f"  ✕ verworfen. {s.get('reason', '')}")
             if s.get("repair"):
                 print(f"  ✓ stattdessen: {s['repair']}")
+        if s.get("warning"):
+            print(f"  ! {s['warning']}")
     p.save_clip(st)
     print()
     _render(p, st)
@@ -160,16 +176,21 @@ def cmd_review(a):
             default = it["heard_a"]
             if it.get("factsheet") and it["factsheet"] not in it["heard_a"] and it["heard_b"]:
                 default = it["heard_b"]
-            ans = default if a.yes else input(f"  Enter = „{default}“ übernehmen, sonst Korrektur tippen: ").strip() or default
-            w = p.words[int(it["id"][1:])]
-            if ans != w["w"]:
-                w["w"] = ans; rerender = True
+            ans = default if a.yes else (ask(f"  Enter = „{default}“ übernehmen, sonst Korrektur tippen: ") or default)
+            idx = it.get("words") or [int(it["id"][1:])]
+            if ans != it["heard_a"]:
+                # ganze Stelle ersetzen: erstes Wort trägt die Korrektur, die übrigen entfallen
+                p.words[idx[0]]["w"] = ans
+                for i in idx[1:]:
+                    p.words[i]["w"] = ""
+                rerender = True
                 print(f"  Korrigiert → Claim {it['claim']} wird neu geprüft")
-            w["score"] = 1.0; w["agree"] = True; w["confirmed"] = _now()
+            for i in idx:
+                p.words[i].update(score=1.0, agree=True, confirmed=_now())
             it["status"] = "bestätigt"; it["value"] = ans
         elif it["kind"] == "bild":
             print(f"  {util.fmt(it['t0'])}–{util.fmt(it['t1'])} · Wert {it['score']:.2f} · {it['hint']}")
-            ans = "" if a.yes else input("  Enter = passt, s = Split oben/unten: ").strip().lower()
+            ans = "" if a.yes else ask("  Enter = passt, s = Split oben/unten: ").lower()
             if ans == "s":
                 st.setdefault("force_split", []).append([it["t0"], it["t1"]]); rerender = True
             it["status"] = "bestätigt"
@@ -178,12 +199,14 @@ def cmd_review(a):
             if it.get("blocking"):
                 print("  Blockiert: über Feedback oder andere Claim-Auswahl lösen.")
                 continue
-            ans = "" if a.yes else input("  Enter = bestätigen: ")
+            ans = "" if a.yes else ask("  Enter = bestätigen: ")
             it["status"] = "bestätigt"
     if rerender:
-        p.claims = claims_mod.refresh_text(p.claims, p.words, p.cfg)
+        changed = claims_mod.refresh_text(p.claims, p.words, p.cfg)
         p.save_words_claims()
-        st["approvals"] = {}
+        if set(changed) & set(st["claims"]):
+            st["approvals"] = {}
+            print(f"  Geändert: {', '.join(changed)} – bisherige Freigaben verfallen")
         p.save_clip(st)
         print("\n  Änderungen am Inhalt → Claim-Check und neuer Render")
         _render(p, st)
@@ -211,7 +234,7 @@ def cmd_approve(a):
             print(f"    [{t}] {d}")
     for c in sel:
         print(f"  {c['id']} „{c['text']}“")
-    if not a.yes and input("  Freigeben? [j/N] ").strip().lower() not in ("j", "ja", "y"):
+    if not a.yes and ask("  Freigeben? [j/N] ").lower() not in ("j", "ja", "y"):
         sys.exit("Nicht freigegeben.")
     if a.role == "compliance":
         for it in st["review"]:
@@ -306,6 +329,7 @@ def main(argv=None):
     x.add_argument("video"); x.add_argument("--config")
     x.add_argument("--transcript-a", help="vorbereitetes Transkript (JSON-Wortliste) statt Modell A")
     x.add_argument("--transcript-b", help="vorbereitetes Transkript statt Modell B")
+    x.add_argument("--range", help="nur diesen Ausschnitt transkribieren, z. B. 05:00-12:00 (spart Zeit)")
     x.set_defaults(f=cmd_ingest)
     sp.add_parser("claims", help="Claims anzeigen").set_defaults(f=cmd_claims)
     sp.add_parser("suggestions", help="Vorschläge anzeigen").set_defaults(f=cmd_suggestions)

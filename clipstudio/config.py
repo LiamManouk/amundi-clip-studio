@@ -6,10 +6,11 @@ DEFAULT = {
     "language": "de",
     "asr": {
         # Zwei unterschiedliche Modelle hören dasselbe Audio; Abweichungen senken den Sicherheitswert.
-        "model_a": "large-v3",
-        "model_b": "medium",
+        # turbo: fast bei large-Qualität; small als unabhängiges zweites Ohr
+        "model_a": "large-v3-turbo",
+        "model_b": "small",
         "device": "auto",
-        "compute_type": "default",
+        "compute_type": "auto",
     },
     # Finanz-Kontext: geht als Prompt und Hotwords an beide Modelle.
     "context": "Finanz-Webinar über ETFs, Fonds, Anleihen und nachhaltiges Investieren.",
@@ -34,7 +35,7 @@ DEFAULT = {
     # Claim-Typen, die unabhängig vom Sicherheitswert immer an Compliance gehen.
     "hard_stop_types": ["Prognose", "Wertentwicklung", "Produktbezug", "ESG"],
     "thresholds": {"auto": 0.9, "check": 0.6},
-    "clip": {"min": 25, "max": 60, "count": 3},
+    "clip": {"min": 30, "max": 60, "count": 3},   # Vorgabe aus dem Case: 30–60 s
     "fillers": ["äh", "ähm", "öhm", "hm", "hmm", "mhm", "ähh", "ähmm", "ehm", "em", "eh"],
     "pause": 0.5,          # Sekunden Stille, ab der eine Atempause gekürzt wird
     "pause_keep": 0.12,    # so viel Stille bleibt stehen

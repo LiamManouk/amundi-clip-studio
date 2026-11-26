@@ -65,7 +65,7 @@ def sha256_text(text):
 
 
 def join_words(words):
-    text = " ".join(w["w"] for w in words)
+    text = " ".join(w["w"] for w in words if w.get("w"))
     return re.sub(r"\s+([,.;:!?])", r"\1", text)
 
 

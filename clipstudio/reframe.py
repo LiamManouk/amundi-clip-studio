@@ -52,11 +52,15 @@ def analyze(video, t0, t1, force_split=()):
         ok, frame = cap.read()
         if not ok:
             break
+        pos = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
+        t = pos if pos > 0 else t0 + n / fps
+        if t < t0 - 0.5:      # Decoder steht vor dem Ziel: vorspulen
+            n += 1
+            continue
         if n % every == 0:
             small = cv2.resize(frame, (640, int(640 * H / W)))
             samples.append((t, cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)))
         n += 1
-        t = t0 + n / fps
     cap.release()
     if not samples:
         return [{"t0": t0, "t1": t1, "mode": "center", "faces": [], "conf": 0.5, "speaker": None}], (W, H)
@@ -70,6 +74,14 @@ def analyze(video, t0, t1, force_split=()):
         if cv2.compareHist(h1, h2, cv2.HISTCMP_CORREL) < 0.7:
             shots.append((start, k)); start = k
     shots.append((start, len(samples)))
+    # Sehr kurze „Einstellungen“ (Blitz, Bewegung, erster Frame) mit dem Nachbarn verschmelzen
+    merged_shots = []
+    for a, b in shots:
+        if merged_shots and (b - a < 5 or merged_shots[-1][1] - merged_shots[-1][0] < 5):
+            merged_shots[-1] = (merged_shots[-1][0], b)
+        else:
+            merged_shots.append((a, b))
+    shots = merged_shots
 
     decisions = []  # (t, mode, faces, conf)
     for a, b in shots:
