@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amundi Clip Studio Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap">
+<style>
+/* VOICE: ruhiges, ausgeliefertes Schnittwerkzeug – nur das Nötige pro Schritt
+   IDEA: geführte Produktionsstraße, ein Schritt = ein Bildschirm, unten der Fahrplan
+   PICTURE: das 9:16-Telefon mit echtem Zuschnitt; in Schritt 7 und 9 die Claim-Zeitleiste
+   COLOUR and TYPE: Weiß/Schwarz, Vermillion als Akzent, Grün/Rot nur für Prüfergebnisse. Sofia Sans Condensed + Instrument Sans
+   LAYOUT: Kopf mit Schrittpunkten, Bühne links, Panel rechts, feste Navigationsleiste unten */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#121212,#f1f1f1);--mute:light-dark(#6a6a6a,#9c9c9c);--line:light-dark(#e6e6e6,#2b2c30);--panel:light-dark(#f5f5f4,#1a1b1e);--acc:#ff4a1c;--ok:light-dark(#16804a,#3fd085);--warn:light-dark(#a86d00,#f2b630);--bad:light-dark(#c42d1c,#ff6b5b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h3{font-family:"Sofia Sans Condensed","Instrument Sans",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,3.6vw,44px)}h3{font-size:20px;margin-bottom:10px}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;align-items:center;gap:20px;padding:12px max(3vw,16px);border-bottom:1px solid var(--line)}
+.brand{font:800 22px "Sofia Sans Condensed",system-ui,sans-serif;display:flex;align-items:center;gap:8px;flex:none}
+.brand i{width:12px;height:12px;background:var(--acc);border-radius:3px}
+.dots{display:flex;gap:6px;flex:1;justify-content:center;overflow-x:auto;padding:4px}
+.dots button{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:600;cursor:pointer;color:var(--mute)}
+.dots button.done{background:color-mix(in srgb,var(--ok) 15%,var(--bg));border-color:transparent;color:var(--ok)}
+.dots button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.gear{border:0;background:none;color:var(--mute);cursor:pointer;font-size:13px;padding:8px;min-height:40px}
+main{max-width:1180px;margin:0 auto;padding:28px max(3vw,16px) 120px}
+.kicker{color:var(--acc);font-weight:600;font-size:14px;margin-bottom:6px}
+.lead{color:var(--mute);margin:8px 0 24px;max-width:62ch;font-size:16px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.btn{border:0;background:var(--acc);color:#fff;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer;min-height:44px}
+.btn.ghost{background:var(--panel);color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px}
+.stage{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:32px;align-items:start}
+.side{display:grid;gap:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:-8px 0 18px}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 14px;cursor:pointer;min-height:34px;font-size:14px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.drop{display:grid;place-items:center;align-content:center;gap:8px;border:2px dashed var(--line);border-radius:18px;min-height:340px;cursor:pointer;position:relative;background:var(--panel);text-align:center;padding:24px}
+.drop.over{border-color:var(--acc)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop span{color:var(--mute)}
+.plus{width:64px;height:64px;border-radius:50%;background:var(--acc);color:#fff;font-size:34px;display:grid;place-items:center;margin-bottom:6px}
+.prog{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.prog li{display:flex;gap:10px;align-items:center;color:var(--mute)}
+.prog li::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
+.prog li.run{color:var(--ink)}.prog li.run::before{border-color:var(--acc);border-top-color:transparent;animation:spin .8s linear infinite}
+.prog li.done{color:var(--ink)}.prog li.done::before{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 4px var(--bg)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.reveal{animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500;font-size:13px}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12.5px;background:var(--panel);white-space:nowrap}
+.tag.d{background:color-mix(in srgb,var(--acc) 12%,transparent);color:light-dark(#b8320f,#ff8a66)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.sug{display:flex;flex-direction:column;gap:10px;transition:border-color .2s,opacity .2s}
+.sug.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.sug.out{opacity:.4}
+.sug h3{margin:0;font-size:22px}
+.sug .meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.rec{color:var(--acc);font-weight:600}
+blockquote{margin:0;padding:10px 12px;border-left:3px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0}
+.sug p{margin:0;font-size:14px;color:var(--mute)}
+.act{display:flex;gap:8px;margin-top:auto;padding-top:6px}
+.phone{position:relative;aspect-ratio:9/16;width:100%;max-width:300px;background:#000;border-radius:22px;overflow:hidden;color:#fff;box-shadow:0 18px 44px #0003}
+.pane{position:absolute;inset:0;overflow:hidden}
+.pane video{position:absolute;object-fit:fill;max-width:none;display:block}
+.ph-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#bbb;font-size:14px;background:linear-gradient(160deg,#26272b,#0b0b0c)}
+.logo{position:absolute;top:4%;left:6%;z-index:2}
+.logo img{height:20px;display:block;filter:drop-shadow(0 1px 3px #0008)}
+.logo span{font:700 10.5px "Instrument Sans",system-ui,sans-serif;background:#fff;color:#111;padding:3px 7px;border-radius:4px}
+.subs{position:absolute;left:7%;right:7%;bottom:19%;text-align:center;font:700 17px/1.3 "Instrument Sans",system-ui,sans-serif;text-shadow:0 2px 8px #000c;z-index:2}
+.lower{position:absolute;left:6%;bottom:33%;background:#fff;color:#111;padding:5px 12px 5px 10px;border-left:4px solid var(--acc);z-index:2;opacity:0;transform:translateX(-12px);transition:all .35s;display:grid}
+.lower.on{opacity:1;transform:none}.lower b{font-size:13px}.lower small{font-size:11px;color:#555}
+.endcard{position:absolute;inset:auto 5% 5% 5%;background:#fffffff4;color:#111;border-radius:10px;padding:10px 12px;font-size:10.5px;line-height:1.35;z-index:3;opacity:0;transition:opacity .4s}
+.endcard.on{opacity:1}.endcard b{font-size:11.5px}.endcard ul{margin:4px 0 0;padding-left:14px}
+.baked .logo,.baked .subs,.baked .lower,.baked .endcard{display:none}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:60px;height:60px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:22px;cursor:pointer;z-index:4;transition:opacity .2s}
+.playing .play{opacity:0}.phone:hover .play,.play:focus-visible{opacity:1}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff30;z-index:4}.pbar i{display:block;height:100%;width:0;background:var(--acc)}
+.badge{position:absolute;top:4%;right:6%;z-index:3;font-size:11px;background:var(--acc);color:#fff;padding:2px 8px;border-radius:999px}
+.stat{display:flex;gap:28px;flex-wrap:wrap}.stat div{display:grid}.stat b{font:800 30px "Sofia Sans Condensed",system-ui,sans-serif}.stat span{color:var(--mute);font-size:13px}
+.chat{display:grid;gap:10px;margin-bottom:12px}
+.msg{padding:10px 12px;border-radius:12px;font-size:15px;max-width:85%}
+.msg.du{background:var(--ink);color:var(--bg);justify-self:end}
+.msg.ki{background:var(--panel)}
+textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:16px;resize:vertical}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.quick button{border:1px dashed var(--line);background:none;border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer;min-height:34px}
+.tl{margin:10px 0 4px}
+.tl .lab{font-size:13px;color:var(--mute);margin-bottom:24px}
+.bar{position:relative;display:flex;height:44px;border-radius:8px;overflow:visible;gap:2px}
+.blk{background:var(--panel);border-radius:6px;display:grid;place-items:center;font-size:12.5px;font-weight:600;position:relative;transition:all .4s}
+.blk.cut{background:repeating-linear-gradient(135deg,var(--panel) 0 6px,transparent 6px 12px);color:var(--mute);text-decoration:line-through}
+.blk.hit{background:color-mix(in srgb,var(--bad) 18%,var(--panel));color:var(--bad)}
+.blk.ok{background:color-mix(in srgb,var(--ok) 16%,var(--panel))}
+.cutline{position:absolute;top:-6px;bottom:-6px;width:3px;border-radius:2px;background:var(--bad);z-index:2}
+.cutline.good{background:var(--ok)}
+.cutline::after{content:"✂";position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:14px;color:inherit}
+.res{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;margin-top:10px;font-size:15px}
+.res.bad{background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.res.good{background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.res.run{background:var(--panel);color:var(--mute)}
+.res i{font-style:normal;font-weight:700;flex:none}
+.res.bad i{color:var(--bad)}.res.good i{color:var(--ok)}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.checks li{display:flex;gap:10px}.checks li::before{content:"✓";color:var(--ok);font-weight:700}
+.sublist{display:grid;gap:2px;margin-top:6px}
+.sublist div{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14.5px}
+.sublist span{color:var(--mute);font-variant-numeric:tabular-nums}
+.sublist b{background:color-mix(in srgb,var(--acc) 14%,transparent);padding:0 3px;border-radius:3px}
+.ctl{position:relative;height:40px;background:color-mix(in srgb,var(--ok) 18%,var(--panel));border-radius:8px;margin:28px 0 8px}
+.mk{position:absolute;top:-24px;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;border:0;background:none;cursor:pointer;padding:0}
+.mk em{font-style:normal;font-size:12px;font-weight:700;background:var(--warn);color:#111;padding:1px 7px;border-radius:999px}
+.mk i{width:3px;height:56px;background:var(--warn);border-radius:2px}
+.mk.done em{background:var(--ok);color:#fff}.mk.done i{background:var(--ok)}
+.ctlx{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.cmp div{background:var(--panel);border-radius:10px;padding:10px;display:grid;gap:2px}
+.cmp span{font-size:12.5px;color:var(--mute)}.cmp b{font-size:20px}
+.cmp .win{background:color-mix(in srgb,var(--ok) 14%,var(--panel))}
+.seal{color:var(--ok);font-weight:600;font-variant-numeric:tabular-nums}
+.meter{height:8px;background:var(--panel);border-radius:4px;overflow:hidden;margin:14px 0}.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width 2s linear}
+.files{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:6px}
+.files li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;background:var(--panel);border-radius:8px;font-size:14px}
+.files li span{color:var(--mute);white-space:nowrap}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.navbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.navin{max-width:1180px;margin:0 auto;padding:10px max(3vw,16px);display:flex;align-items:center;gap:12px}
+.navin .where{flex:1;color:var(--mute);font-size:14px;text-align:center}
+.navin .where b{color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:80px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:50;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+dialog{border:0;border-radius:14px;padding:0;max-width:640px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0007}
+.dlg{padding:20px;display:grid;gap:14px;max-height:85vh;overflow:auto}
+.dlg label{display:grid;gap:4px;font-size:14px}
+.dlg textarea{min-height:170px;font:12.5px/1.4 ui-monospace,monospace}
+.prerow{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;font-size:13px}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}.cmp{grid-template-columns:minmax(0,1fr)}.navin .where{display:none}.navin{justify-content:space-between}}
+@media(max-width:600px){.brand{font-size:19px}.dots button{width:26px;height:26px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i>Clip Studio</div>
+  <nav class="dots" id="dots" aria-label="Schritte"></nav>
+  <button class="gear" id="setupBtn" type="button">Setup</button>
+</header>
+<main id="main"></main>
+<div class="navbar"><div class="navin"><button class="btn ghost" id="prev" type="button">← Zurück</button><div class="where" id="where"></div><button class="btn" id="next" type="button">Weiter</button></div></div>
+<div id="toast" role="status"></div>
+<dialog id="setup"><div class="dlg">
+  <h3>Demo-Setup</h3>
+  <p class="hint" style="margin:0">Vor der Demo ausfüllen. Das Publikum sieht diesen Dialog nicht. Disclaimer-Texte sind Beispiele und von Compliance zu bestätigen.</p>
+  <label>Logo (aus <code>assets/</code>)<input type="file" accept="image/*" id="logoIn"></label>
+  <div><b style="font-size:14px">Vorgerenderte Clips (optional)</b><p class="hint" style="margin:2px 0 8px">Ohne Datei schneidet die Demo das hochgeladene Video live auf 9:16 zu.</p><div id="preList" style="display:grid;gap:8px"></div></div>
+  <label>Position des 9:16-Ausschnitts (links → rechts)<input type="range" id="cropX" min="0" max="100" value="50"></label>
+  <label>Tempo der Simulationen<select id="speed"><option value="1.6">Langsam</option><option value="1" selected>Normal</option><option value="0.5">Schnell</option></select></label>
+  <label>Daten aus eurem Transkript (JSON)<textarea id="json" spellcheck="false"></textarea></label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="applyJson" type="button">Daten übernehmen</button><button class="btn ghost" id="resetDemo" type="button">Demo zurücksetzen</button><button class="btn ghost" id="closeSetup" type="button">Schließen</button></div>
+  <p class="hint" id="jsonMsg"></p>
+</div></dialog>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>{t=Math.max(0,Math.round(t||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const SAMPLE={
+speakers:{Moderation:{name:"Moderation",role:"Gastgeberin"},Experte:{name:"Experte",role:"Portfoliomanagement"}},
+disclaimers:{
+ Basis:"Marketingmitteilung. Keine Anlageberatung. Kapitalanlagen sind mit Risiken verbunden.",
+ Prognose:"Prognosen sind kein verlässlicher Indikator für künftige Entwicklungen.",
+ Produktbezug:"Maßgeblich sind Verkaufsprospekt und Basisinformationsblatt.",
+ ESG:"Nachhaltigkeitsmerkmale sind keine Garantie für geringeres Risiko.",
+ Wertentwicklung:"Frühere Wertentwicklungen sind kein verlässlicher Indikator für künftige Ergebnisse.",
+ KI:"Mit KI-Unterstützung bearbeitet."},
+claims:[
+{id:"C1",speaker:"Moderation",type:"Frage",text:"Lohnt sich ein ETF-Sparplan auch bei schwankenden Märkten?"},
+{id:"C2",speaker:"Experte",type:"Fakt",text:"Ein ETF bündelt viele Einzelwerte in einem Produkt und streut damit das Risiko."},
+{id:"C3",speaker:"Experte",type:"Fakt",text:"Wer regelmäßig investiert, kauft bei fallenden Kursen automatisch mehr Anteile."},
+{id:"C4",speaker:"Experte",type:"Risikohinweis",text:"Eine Garantie für Gewinne gibt es nicht – Kurse können auch über längere Zeit fallen."},
+{id:"C5",speaker:"Experte",type:"Prognose",text:"Wenn die Zinsen weiter sinken, dürften Anleihen wieder attraktiver werden."},
+{id:"C6",speaker:"Experte",type:"Produktbezug",text:"Die laufenden Kosten unseres Beispiel-ETFs liegen bei 0,12 % pro Jahr.",factsheet:"0,12 %"},
+{id:"C9",speaker:"Moderation",type:"Überleitung",text:"Danke, das war sehr anschaulich."},
+{id:"C7",speaker:"Experte",type:"ESG",text:"Beim nachhaltigen Investieren achten wir auf Kriterien aus Umwelt, Sozialem und Unternehmensführung."},
+{id:"C8",speaker:"Experte",type:"Einschätzung",text:"Nachhaltig heißt aber nicht automatisch risikoärmer."}],
+clips:[
+{id:"K2",title:"Was sinkende Zinsen für Anleihen bedeuten",start:419,end:452,rec:true,claims:["C5","C6","C9"],reason:"Klare Einordnung mit konkreter Kennzahl, ohne Vorwissen verständlich.",fillers:{aehm:5,pausen:3,sek:3.8},
+ fp:{cutAt:6,claim:"C5",lost:"Wenn die Zinsen weiter sinken",drop:"C9"},
+ subs:[{t:0,c:"C5",x:"Wenn die Zinsen weiter sinken,"},{t:3,c:"C5",x:"dürften Anleihen wieder attraktiver werden."},{t:12,c:"C6",x:"Die laufenden Kosten unseres Beispiel-ETFs"},{t:16,c:"C6",x:"liegen bei {0,12 %|0,20 %} pro Jahr.",score:0.58},{t:27,c:"C9",x:"Danke, das war sehr anschaulich."}]},
+{id:"K1",title:"ETF-Sparplan bei schwankenden Märkten",start:128,end:168,claims:["C1","C2","C3","C4"],reason:"Echte Anlegerfrage als Einstieg, vollständige Antwort inklusive Risikohinweis.",fillers:{aehm:7,pausen:4,sek:4.6},
+ subs:[{t:0,c:"C1",x:"Lohnt sich ein ETF-Sparplan"},{t:2.6,c:"C1",x:"auch bei schwankenden Märkten?"},{t:7,c:"C2",x:"Ein ETF bündelt viele Einzelwerte"},{t:10.5,c:"C2",x:"in einem Produkt und streut damit das Risiko."},{t:16,c:"C3",x:"Wer regelmäßig investiert,"},{t:18.5,c:"C3",x:"kauft bei fallenden Kursen automatisch mehr Anteile."},{t:26,c:"C4",x:"Eine Garantie für Gewinne gibt es nicht –"},{t:30,c:"C4",x:"Kurse können auch über längere Zeit fallen."}]},
+{id:"K3",title:"Nachhaltig heißt nicht risikoärmer",start:698,end:728,claims:["C7","C8"],reason:"Räumt ein verbreitetes Missverständnis aus. Kurz und eigenständig.",fillers:{aehm:3,pausen:2,sek:2.1},
+ subs:[{t:0,c:"C7",x:"Beim nachhaltigen Investieren achten wir auf Kriterien"},{t:4,c:"C7",x:"aus Umwelt, Sozialem und Unternehmensführung."},{t:13,c:"C8",x:"Nachhaltig heißt aber nicht"},{t:15.5,c:"C8",x:"automatisch risikoärmer."}]}]};
+let D=JSON.parse(JSON.stringify(SAMPLE));
+const keep={pre:{},logo:null,speed:1,cropX:.5};
+let S;
+function fresh(){S={step:0,video:null,videoName:'',dur:0,tx:false,shown:false,sel:[],out:[],gen:false,cur:null,chat:{},vst:{},cut:{},ver:{},conf:{},rel:{},exp:0}}
+fresh();
+const STEPS=[['upload','Video hochladen'],['claims','Transkript & Claims'],['pick','Clip-Vorschläge'],['pick','Auswahl'],['gen','Generierung'],['feedback','Feedback'],['verify','Prüfschicht'],['subs','Untertitel'],['conf','Confidence Score'],['export','Freigabe & Export']];
+const wait=ms=>new Promise(r=>setTimeout(r,ms*keep.speed));
+const claim=id=>D.claims.find(c=>c.id===id);
+const clipOf=id=>D.clips.find(c=>c.id===id);
+const selClips=()=>S.sel.map(clipOf).filter(Boolean);
+const spk=k=>D.speakers?.[k]||{name:k,role:''};
+const MARK=/\{([^|}]*)\|([^}]*)\}/g;
+const discOf=c=>D.disclaimers?.[c.type]?c.type:null;
+function discList(clip){const types=[...new Set(clip.claims.filter(id=>!dropped(clip).includes(id)).map(claim).filter(Boolean).map(discOf).filter(Boolean))];return[['Basis',D.disclaimers.Basis],...types.map(t=>[t,D.disclaimers[t]]),['KI',D.disclaimers.KI]].filter(x=>x[1])}
+const dropped=c=>S.cut[c.id]?[S.cut[c.id]]:[];
+function baseRange(c){let s=c.start,e=c.end;const L=e-s;if(S.dur&&e>S.dur){s=Math.max(0,s%Math.max(1,S.dur-L));e=Math.min(S.dur,s+L)}return{s,e}}
+function range(c){const r=baseRange(c),d=dropped(c);if(d.length){const f=c.subs.find(x=>d.includes(x.c));if(f)return{s:r.s,e:r.s+f.t}}return r}
+const len=c=>{const r=range(c);return Math.round(r.e-r.s)};
+const fullLen=c=>{const r=baseRange(c);return Math.round(r.e-r.s)};
+function segText(c,i){let k=0;return c.subs[i].x.replace(MARK,(m,a)=>{const v=S.conf[c.id+':'+i+':'+(k++)];return v??a})}
+function marksOf(c){const out=[];c.subs.forEach((sg,i)=>{let k=0;sg.x.replace(MARK,(m,a,b)=>{out.push({id:c.id+':'+i+':'+k,seg:i,a,b,t:sg.t,claim:sg.c,score:sg.score??.6});k++;return m})});return out.filter(m=>!dropped(c).includes(m.claim))}
+const openMarks=c=>marksOf(c).filter(m=>S.conf[m.id]==null);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+const prog=(list,done,run)=>list.map((l,i)=>`<li class="${i<done?'done':i===run?'run':''}">${esc(l)}</li>`).join('');
+const head=(t,l)=>`<div class="kicker">Schritt ${S.step+1} von ${STEPS.length}</div><h1>${esc(t)}</h1><p class="lead">${esc(l)}</p>`;
+
+/* ---------- Player ---------- */
+let players=[];
+function killPlayers(){players.forEach(p=>p.vids.forEach(v=>{try{v.pause()}catch(e){}}));players=[]}
+function mountPlayer(host,c){
+  const pre=keep.pre[c.id],preUrl=pre&&((S.ver[c.id]&&pre.regen)||pre.orig);
+  const dl=discList(c);
+  host.innerHTML=`<div class="phone ${preUrl?'baked':''}"><div class="pane"></div><div class="logo">${keep.logo?`<img src="${keep.logo}" alt="Logo">`:'<span>LOGO</span>'}</div><div class="lower"><b></b><small></small></div><div class="subs"><span></span></div><div class="endcard"><b>Wichtige Hinweise</b><ul>${dl.map(d=>`<li>${esc(d[1])}</li>`).join('')}</ul></div><button class="play" type="button" aria-label="Abspielen">▶</button><div class="pbar"><i></i></div><div class="badge">V${(S.ver[c.id]||0)+1} · ${len(c)} s</div></div>`;
+  const ph=$('.phone',host),pane=$('.pane',ph),p={c,ph,vids:[],pre:!!preUrl,lastSpk:null,lowerT:-9};
+  if(!preUrl&&!S.video){pane.innerHTML='<div class="ph-empty">Video aus Schritt 1 erscheint hier.</div>';$('.play',ph).hidden=true;return p}
+  const v=document.createElement('video');v.src=preUrl||S.video;v.playsInline=true;v.preload='auto';pane.appendChild(v);p.vids.push(v);
+  if(preUrl)Object.assign(v.style,{width:'100%',height:'100%',left:0,top:0,objectFit:'cover'});
+  else{const w=81/256,x=keep.cropX*(1-w);Object.assign(v.style,{width:100/w+'%',height:'100%',left:(-x/w*100)+'%',top:0})}
+  const seek=()=>{if(!p.pre){try{v.currentTime=range(c).s}catch(e){}}};
+  if(v.readyState>=1)seek();else v.addEventListener('loadedmetadata',seek,{once:true});
+  $('.play',ph).onclick=()=>{v.paused?v.play().catch(()=>toast('Bitte erneut klicken')):v.pause()};
+  v.addEventListener('play',()=>ph.classList.add('playing'));v.addEventListener('pause',()=>ph.classList.remove('playing'));
+  players.push(p);return p}
+function tick(){
+  for(const p of players){const m=p.vids[0];if(!m||!m.duration)continue;
+    const r=p.pre?{s:0,e:m.duration}:range(p.c);
+    if(!p.pre&&(m.currentTime<r.s-.4||m.currentTime>r.e))m.currentTime=r.s;
+    const rel=m.currentTime-r.s,L=r.e-r.s;$('.pbar i',p.ph).style.width=clamp(rel/L*100,0,100)+'%';
+    if(p.pre)continue;const c=p.c;let i=-1;c.subs.forEach((s,j)=>{if(s.t<=rel&&!dropped(c).includes(s.c))i=j});
+    const span=$('.subs span',p.ph),txt=i<0?'':segText(c,i);if(span.dataset.t!==txt){span.dataset.t=txt;span.textContent=txt}
+    const cl=i<0?null:claim(c.subs[i].c),k=cl?cl.speaker:null;if(k!==p.lastSpk){p.lastSpk=k;p.lowerT=rel}
+    const lw=$('.lower',p.ph);lw.classList.toggle('on',!!k&&rel-p.lowerT<3.5&&rel>=p.lowerT);if(k){lw.firstChild.textContent=spk(k).name;lw.lastChild.textContent=spk(k).role}
+    $('.endcard',p.ph).classList.toggle('on',rel>L-4.5)}
+  requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+const curClip=()=>{const cs=selClips();if(!cs.length)return null;if(!S.cur||!S.sel.includes(S.cur))S.cur=cs[0].id;return clipOf(S.cur)};
+const tabs=()=>selClips().length>1?`<div class="tabs">${selClips().map(c=>`<button type="button" data-cur="${esc(c.id)}" class="${c.id===S.cur?'on':''}">${esc(c.title)}</button>`).join('')}</div>`:'';
+const noClip=()=>`${head(STEPS[S.step][1],'Zuerst in Schritt 4 einen Clip auswählen.')}<button class="btn" data-go="3" type="button">Zur Auswahl</button>`;
+const withPlayer=(c,side)=>`${tabs()}<div class="stage"><div id="ph"></div><div class="side">${side}</div></div>`;
+
+/* ---------- Views ---------- */
+const V={},AFTER={};
+V.upload=()=>`${head('Video hochladen','Die Event-Aufzeichnung hochladen. Das Video bleibt lokal.')}
+<label class="drop" id="drop"><input type="file" accept="video/*" id="fileIn" aria-label="Video auswählen">${S.video?`<div class="plus">✓</div><b>${esc(S.videoName)}</b><span>${fmt(S.dur)} · bereit</span>`:`<div class="plus">+</div><b>Video hierher ziehen</b><span>oder klicken zum Auswählen (.mov, .mp4)</span>`}</label>`;
+AFTER.upload=()=>{const inp=$('#fileIn'),dr=$('#drop');inp.onchange=()=>inp.files[0]&&handleFile(inp.files[0]);
+ dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');e.dataTransfer.files[0]&&handleFile(e.dataTransfer.files[0])}};
+async function handleFile(f){if(!/^video\//.test(f.type)&&!/\.(mov|mp4|m4v|webm)$/i.test(f.name)){toast('Bitte eine Videodatei wählen');return}
+ if(S.video)URL.revokeObjectURL(S.video);S.video=URL.createObjectURL(f);S.videoName=f.name;S.tx=false;
+ const t=document.createElement('video');t.preload='metadata';t.src=S.video;await new Promise(r=>{t.onloadedmetadata=r;t.onerror=r;setTimeout(r,4000)});S.dur=t.duration||0;go(1)}
+
+const TX=['Transkript erstellt, mit Finanz-Kontext (Glossar, Fondsnamen, Sprecher)','In Claims zerlegt, Grenzen fixiert','Claim-Typen erkannt','Disclaimer zugeordnet'];
+V.claims=()=>`${head('Transkript & Claims','Das Transkript bleibt im Hintergrund. Sichtbar sind nur die Claims: Aussagen, die ab jetzt nicht mehr getrennt werden dürfen.')}
+<div class="card" style="margin-bottom:16px"><ol class="prog" id="tx">${prog(TX,S.tx?TX.length:0,-1)}</ol></div><div id="ctab">${S.tx?claimTable():''}</div>`;
+const claimTable=()=>`<div class="card reveal"><div class="stat" style="margin-bottom:12px"><div><b>${D.claims.length}</b><span>Claims</span></div><div><b>${new Set(D.claims.map(discOf).filter(Boolean)).size}</b><span>Disclaimer-Typen</span></div></div><table><thead><tr><th>Claim</th><th>Typ</th><th>Disclaimer</th></tr></thead><tbody>${D.claims.map(c=>`<tr><td><b>${esc(c.id)}</b> ${esc(c.text)}</td><td><span class="tag">${esc(c.type)}</span></td><td>${discOf(c)?`<span class="tag d">${esc(discOf(c))}</span>`:'<span class="tag">Basis</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+AFTER.claims=async()=>{if(S.tx)return;const el=$('#tx');for(let i=0;i<TX.length;i++){el.innerHTML=prog(TX,i,i);await wait(i===0?1400:800);if(!$('#tx'))return}el.innerHTML=prog(TX,TX.length,-1);S.tx=true;$('#ctab').innerHTML=claimTable()};
+
+V.pick=()=>{const choose=S.step===3;return`${head(choose?'Auswahl':'Clip-Vorschläge',choose?'Auswählen, was ein Video werden soll. Der Rest wird verworfen und nicht gerendert.':'Rein textbasierte Vorschläge, gebaut aus ganzen Claims. Noch wird nichts gerendert.')}
+<div class="grid3">${D.clips.map((c,i)=>{const sel=S.sel.includes(c.id),out=S.out.includes(c.id);return`<article class="card sug ${sel?'sel':''} ${out?'out':''} ${S.shown?'':'reveal'}" style="animation-delay:${i*.12}s"><div class="meta"><span>${fullLen(c)} s · ${c.claims.length} Claims</span>${c.rec?'<span class="rec">Empfohlen</span>':''}</div><h3>${esc(c.title)}</h3><blockquote>„${esc(segText(c,0))} ${esc(segText(c,1)||'')}“</blockquote><p>${esc(c.reason)}</p>${choose?`<div class="act"><button class="btn sm ${sel?'':'ghost'}" data-sel="${esc(c.id)}" type="button">${sel?'✓ Ausgewählt':'Auswählen'}</button><button class="btn ghost sm" data-out="${esc(c.id)}" type="button">${out?'Zurückholen':'Verwerfen'}</button></div>`:''}</article>`}).join('')}</div>`};
+AFTER.pick=()=>{S.shown=true};
+
+const GEN=['9:16-Zuschnitt auf den Sprecher','Ähms und Atempausen entfernt','Untertitel, Logo, Bauchbinde','Disclaimer-End-Card angehängt'];
+V.gen=()=>{const c=curClip();if(!c)return noClip();
+ if(!S.gen)return`${head('Generierung','Nur die ausgewählten Clips werden gerendert.')}<div class="card" style="max-width:560px"><ol class="prog" id="gp">${prog(GEN,0,-1)}</ol></div>`;
+ const f=c.fillers||{aehm:0,pausen:0,sek:0};
+ return`${head('Generierung','Fertig im Hochformat. Füllwörter und Atempausen sind automatisch entfernt.')}${withPlayer(c,`<div class="card"><h3>Automatisch bereinigt</h3><div class="stat"><div><b>${f.aehm}</b><span>Ähms entfernt</span></div><div><b>${f.pausen}</b><span>Atempausen entfernt</span></div><div><b>−${String(f.sek).replace('.',',')} s</b><span>kürzer</span></div></div><p class="hint">Geschnitten wird nur zwischen Wörtern, nie innerhalb eines Claims.</p></div>`)}`};
+AFTER.gen=async()=>{const c=curClip();if(!c)return;if(S.gen){mountPlayer($('#ph'),c);return}
+ const el=$('#gp');for(let i=0;i<GEN.length;i++){el.innerHTML=prog(GEN,i,i);await wait(850);if(!$('#gp'))return}S.gen=true;if(STEPS[S.step][0]==='gen')render()};
+
+V.feedback=()=>{const c=curClip();if(!c)return noClip();const m=S.chat[c.id]||[];
+ return`${head('Feedback','Wünsche einfach in die Textbubble schreiben.')}${withPlayer(c,`<div class="card"><h3>Feedback an die KI</h3><div class="chat" id="chat">${m.map(x=>`<div class="msg ${x.w}">${esc(x.t)}</div>`).join('')}</div>
+<form id="fb"><textarea id="fbt" placeholder="Was soll anders werden?" aria-label="Feedback"></textarea><div class="quick"><button type="button" data-q="Ein bisschen kürzer">Ein bisschen kürzer</button></div><button class="btn" type="submit">Überarbeiten</button></form></div>`)}`};
+AFTER.feedback=()=>{const c=curClip();if(!c)return;mountPlayer($('#ph'),c);
+ $('#fb').onsubmit=async e=>{e.preventDefault();const t=$('#fbt').value.trim()||'Ein bisschen kürzer';const m=S.chat[c.id]=S.chat[c.id]||[];
+  m.push({w:'du',t},{w:'ki',t:'Verstanden. Ich überarbeite den Clip und prüfe die neue Version.'});S.vst[c.id]=0;render();await wait(1200);if(STEPS[S.step][0]==='feedback')go(6)}};
+
+V.verify=()=>{const c=curClip();if(!c)return noClip();const st=S.vst[c.id]||0,fp=c.fp,L=fullLen(c);
+ const blocks=(mode)=>{const cs=c.claims.map(id=>{const f=c.subs.find(s=>s.c===id),n=c.subs.filter(s=>s.c===id),idx=c.subs.indexOf(f),nx=c.subs.slice(idx).find(s=>s.c!==id);return{id,a:f?f.t:0,b:nx?nx.t:L}});
+  return`<div class="bar">${cs.map(k=>{let cls='';if(mode==='naive'&&fp&&k.id===fp.claim&&st>=3)cls='hit';if(mode==='fix'&&fp&&k.id===fp.drop)cls='cut';if(mode==='fix'&&!(fp&&k.id===fp.drop))cls='ok';return`<div class="blk ${cls}" style="flex:${Math.max(1,k.b-k.a)}">${esc(k.id)}</div>`}).join('')}${mode==='naive'&&fp?`<div class="cutline" style="left:${fp.cutAt/L*100}%"></div>`:''}${mode==='fix'&&fp?`<div class="cutline good" style="left:calc(${(c.subs.find(s=>s.c===fp.drop)?.t||L)/L*100}% - 1px)"></div>`:''}</div>`};
+ const fixLen=fp?Math.round(c.subs.find(s=>s.c===fp.drop)?.t||L):L;
+ return`${head('Prüfschicht','Jede neue Version wird gegen die Claim-Bibliothek geprüft, bevor du sie siehst.')}${withPlayer(c,`<div class="card"><h3>„${esc((S.chat[c.id]||[]).find(x=>x.w==='du')?.t||'Ein bisschen kürzer')}“</h3>
+<div class="tl"><div class="lab">Vorschlag der KI: Einstieg ${fp?fp.cutAt:0} s später</div>${blocks('naive')}</div>
+${st<2?'<div class="res run"><i>…</i><span>Vorschlag wird erstellt</span></div>':st===2?'<div class="res run"><i>…</i><span>Abgleich mit der Claim-Bibliothek</span></div>':fp?`<div class="res bad reveal"><i>✕</i><span><b>Verworfen.</b> Die Kürzung hätte Claim ${esc(fp.claim)} getrennt: Die Bedingung „${esc(fp.lost)}“ wäre weggefallen.</span></div>`:''}
+${st>=4?`<div class="tl reveal" style="margin-top:22px"><div class="lab">Stattdessen: an Claim-Grenze gekürzt</div>${blocks('fix')}</div><div class="res good reveal"><i>✓</i><span><b>${L} s → ${fixLen} s.</b> Alle Claims bleiben vollständig. ${fp?`Claim ${esc(fp.drop)} (Überleitung) entfällt ganz.`:''}</span></div>`:''}</div>`)}`};
+AFTER.verify=async()=>{const c=curClip();if(!c)return;mountPlayer($('#ph'),c);if((S.vst[c.id]||0)>=4)return;
+ const step=async(n,ms)=>{await wait(ms);if(STEPS[S.step][0]!=='verify'||S.cur!==c.id)return false;S.vst[c.id]=n;render();return true};
+ if(!(S.vst[c.id]>=1)&&!(await step(1,200)))return;if(!(S.vst[c.id]>=2)&&!(await step(2,1100)))return;if(!(S.vst[c.id]>=3)&&!(await step(3,1300)))return;
+ await wait(1500);if(STEPS[S.step][0]!=='verify'||S.cur!==c.id)return;if(c.fp)S.cut[c.id]=c.fp.drop;S.ver[c.id]=1;S.vst[c.id]=4;render();toast('Version 2 ist fertig')};
+
+V.subs=()=>{const c=curClip();if(!c)return noClip();const segs=c.subs.map((s,i)=>({s,i})).filter(x=>!dropped(c).includes(x.s.c));
+ return`${head('Untertitel','Erstellt von zwei Modellen mit Finanz-Kontext und automatisch formatiert.')}${withPlayer(c,`<div class="card"><h3>Formatierung</h3><ul class="checks"><li>Finanz-Glossar angewendet (ETF, TER, Fondsnamen)</li><li>Zahlen einheitlich als Ziffern</li><li>Max. 2 Zeilen, 42 Zeichen pro Zeile</li><li>Wortgenau synchron zum Schnitt</li></ul></div>
+<div class="card"><h3>Untertitel</h3><div class="sublist">${segs.map(({s,i})=>`<div><span>${fmt(s.t)}</span><p style="margin:0">${esc(segText(c,i)).replace(/(\d+(?:,\d+)?\s?%?)/g,'<b>$1</b>')}</p></div>`).join('')}</div></div>`)}`};
+AFTER.subs=()=>{const c=curClip();c&&mountPlayer($('#ph'),c)};
+
+V.conf=()=>{const c=curClip();if(!c)return noClip();const ms=marksOf(c),L=len(c),open=openMarks(c);const m=open[0];const cl=m?claim(m.claim):null;
+ return`${head('Confidence Score','Du prüfst nur die Stellen, an denen das System unsicher ist. Alles andere ist automatisch gesichert.')}${withPlayer(c,`<div class="card"><h3>${open.length?open.length+' Stelle braucht dich':'Alle Stellen gesichert'}</h3>
+<div class="ctl">${ms.map(x=>`<button type="button" class="mk ${S.conf[x.id]!=null?'done':''}" style="left:${clamp(x.t/L*100,4,96)}%" data-mk="${esc(x.id)}" aria-label="Kritische Stelle bei ${fmt(x.t)}"><em>${S.conf[x.id]!=null?'✓':String(x.score).replace('.',',')}</em><i></i></button>`).join('')}</div><div class="ctlx"><span>00:00</span><span>Score ≥ 0,9: automatisch gesichert</span><span>${fmt(L)}</span></div>
+${m?`<div class="reveal" style="margin-top:16px"><p style="margin:0 0 4px"><b>${fmt(m.t)} · „${esc(segText(c,m.seg))}“</b></p><p class="hint" style="margin:0">Die beiden Modelle haben unterschiedliche Zahlen gehört.</p>
+<div class="cmp"><div><span>Modell A</span><b>${esc(m.a)}</b></div><div><span>Modell B</span><b>${esc(m.b)}</b></div><div class="win"><span>Factsheet</span><b>${esc(cl?.factsheet||m.a)} ✓</b></div></div>
+<button class="btn" data-confirm="${esc(m.id)}" data-val="${esc(cl?.factsheet||m.a)}" type="button">${esc(cl?.factsheet||m.a)} bestätigen</button></div>`:`<div class="res good"><i>✓</i><span>Kein offener Punkt. Der Clip ist bereit zur Freigabe.</span></div>`}</div>`)}`};
+AFTER.conf=()=>{const c=curClip();c&&mountPlayer($('#ph'),c)};
+
+V.export=()=>{const c=curClip();if(!c)return noClip();const dl=discList(c),open=openMarks(c).length,r=S.rel[c.id];
+ return`${head('Freigabe & Export','Zum Schluss die End-Card prüfen, freigeben, exportieren.')}${withPlayer(c,`<div class="card"><h3>End-Card · automatisch aus den Claims</h3><table><tbody>${dl.map(d=>`<tr><td style="width:130px"><span class="tag d">${esc(d[0])}</span></td><td>${esc(d[1])}</td></tr>`).join('')}</tbody></table><p class="hint">${c.claims.filter(id=>!dropped(c).includes(id)).map(id=>{const k=claim(id);return k?`${esc(id)} → ${esc(discOf(k)||'Basis')}`:''}).join(' · ')}</p></div>
+<div class="card">${r?`<p style="margin:0 0 10px" class="seal">✓ Freigegeben · #${esc(r.hash)} · ${esc(r.ts)}</p><ul class="files"><li><b>${esc(c.id)}_9x16.mp4</b><span>1080×1920 · ${len(c)} s</span></li><li><b>Freigabeprotokoll.pdf</b><span>Claims, Disclaimer, Hash</span></li></ul><div class="meter"><i id="meter" style="width:${S.exp===2?100:0}%"></i></div>${S.exp===2?'<p class="seal" style="margin:0">Export bereit.</p>':`<button class="btn" data-export type="button" ${S.exp?'disabled':''}>${S.exp?'Exportiere…':'Exportieren'}</button>`}`
+ :`<h3>Freigabe</h3>${open?'<p class="hint" style="margin:0 0 10px">Erst den offenen Punkt in Schritt 9 bestätigen.</p>':''}<button class="btn" data-release type="button" ${open?'disabled':''}>Final freigeben</button>`}</div>`)}`};
+AFTER.export=()=>{const c=curClip();c&&mountPlayer($('#ph'),c)};
+async function release(c){const txt=[c.id,c.claims.join(','),Date.now()].join('|');let h;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));h=[...new Uint8Array(b)].slice(0,6).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){h=Math.random().toString(16).slice(2,14)}
+ S.rel[c.id]={hash:h,ts:new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})};render()}
+async function doExport(){S.exp=1;render();await new Promise(r=>requestAnimationFrame(r));const m=$('#meter');if(m){m.style.transitionDuration=(2*keep.speed)+'s';m.style.width='100%'}await wait(2000);S.exp=2;if(STEPS[S.step][0]==='export')render();toast('Export bereit')}
+
+/* ---------- Shell ---------- */
+function renderNav(){$('#dots').innerHTML=STEPS.map((s,i)=>`<button type="button" data-step="${i}" class="${i===S.step?'on':i<S.step?'done':''}" title="${esc(s[1])}" ${i===S.step?'aria-current="step"':''}>${i+1}</button>`).join('');
+ const n=STEPS[S.step+1];$('#where').innerHTML=`<b>${S.step+1}. ${esc(STEPS[S.step][1])}</b>${n?' · als Nächstes: '+esc(n[1]):''}`;
+ $('#prev').disabled=S.step===0;const nb=$('#next');nb.textContent=n?`Weiter: ${n[1]} →`:'Fertig';nb.disabled=!n||(S.step===3&&!S.sel.length)}
+function render(){killPlayers();renderNav();$('#main').innerHTML=V[STEPS[S.step][0]]();(AFTER[STEPS[S.step][0]]||(()=>{}))()}
+function go(i){S.step=clamp(i,0,STEPS.length-1);render();scrollTo(0,0)}
+$('#prev').onclick=()=>go(S.step-1);$('#next').onclick=()=>{if(!$('#next').disabled)go(S.step+1)};
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.go!=null)return go(+d.go);if(d.step!=null)return go(+d.step);
+ if(d.sel){S.sel=S.sel.includes(d.sel)?S.sel.filter(x=>x!==d.sel):[...S.sel,d.sel];S.out=S.out.filter(x=>x!==d.sel);S.gen=false;return render()}
+ if(d.out){S.out=S.out.includes(d.out)?S.out.filter(x=>x!==d.out):[...S.out,d.out];S.sel=S.sel.filter(x=>x!==d.out);S.gen=false;return render()}
+ if(d.cur){S.cur=d.cur;return render()}
+ if(d.q!=null){const f=$('#fbt');if(f){f.value=d.q;f.focus()}return}
+ if(d.mk){const el=$('[data-confirm]');el&&el.focus();return}
+ if(d.confirm){S.conf[d.confirm]=d.val;toast('Bestätigt und mit dem Factsheet abgeglichen');return render()}
+ if(d.release!=null){const c=curClip();return c&&release(c)}
+ if(d.export!=null)return doExport();
+ if(t.id==='setupBtn')return openSetup()});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#setup').open)return;
+ if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();$('#next').click()}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();$('#prev').click()}});
+
+/* ---------- Setup ---------- */
+const dlg=$('#setup');
+function openSetup(){$('#json').value=JSON.stringify(D,null,2);$('#jsonMsg').textContent='';$('#speed').value=String(keep.speed);$('#cropX').value=Math.round(keep.cropX*100);
+ $('#preList').innerHTML=D.clips.map(c=>`<div class="prerow"><b>${esc(c.id)}</b><label>Version 1<input type="file" accept="video/*" data-pre="${esc(c.id)}:orig"></label><label>Version 2<input type="file" accept="video/*" data-pre="${esc(c.id)}:regen"></label></div>`).join('');
+ try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}
+$('#closeSetup').onclick=()=>{dlg.close();render()};
+$('#speed').onchange=e=>keep.speed=+e.target.value;
+$('#cropX').oninput=e=>keep.cropX=e.target.value/100;
+$('#logoIn').onchange=e=>{const f=e.target.files[0];if(!f)return;if(keep.logo)URL.revokeObjectURL(keep.logo);keep.logo=URL.createObjectURL(f);toast('Logo übernommen')};
+$('#preList').addEventListener('change',e=>{const i=e.target.closest('[data-pre]');if(!i||!i.files[0])return;const[id,k]=i.dataset.pre.split(':');keep.pre[id]=keep.pre[id]||{};keep.pre[id][k]=URL.createObjectURL(i.files[0]);toast(id+': Datei zugeordnet')});
+$('#applyJson').onclick=()=>{try{const d=JSON.parse($('#json').value);if(!Array.isArray(d.claims)||!Array.isArray(d.clips)||!d.disclaimers)throw new Error('claims, clips und disclaimers werden gebraucht');D=d;const v={video:S.video,videoName:S.videoName,dur:S.dur};fresh();Object.assign(S,v);$('#jsonMsg').textContent='Übernommen: '+d.claims.length+' Claims, '+d.clips.length+' Clips.'}catch(err){$('#jsonMsg').textContent='Fehler: '+err.message}};
+$('#resetDemo').onclick=()=>{const v={video:S.video,videoName:S.videoName,dur:S.dur};fresh();Object.assign(S,v);dlg.close();go(0)};
+render();
+}
+</script>
+</body>
+</html>

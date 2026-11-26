@@ -1,0 +1,12 @@
+[project]
+name = "clipstudio"
+version = "0.1.0"
+description = "Event-Video zu geprüften 9:16-Clips, Audio-Kurzfassung und Begleittexten"
+requires-python = ">=3.10"
+dependencies = ["faster-whisper>=1.0", "opencv-python-headless>=4.8,<5", "numpy", "pillow", "google-genai"]
+
+[project.scripts]
+clipstudio = "clipstudio.cli:main"
+
+[tool.setuptools]
+packages = ["clipstudio"]

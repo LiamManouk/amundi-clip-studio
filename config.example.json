@@ -1,0 +1,13 @@
+{
+  "event_title": "ETF-Sparen in unruhigen Märkten",
+  "speakers": [
+    {"name": "Vorname Nachname", "role": "Moderation"},
+    {"name": "Vorname Nachname", "role": "Portfoliomanagement"}
+  ],
+  "logo": "assets/amundi-logo.png",
+  "factsheet": {"TER Beispiel-ETF": "0,12 %"},
+  "glossary": ["ETF", "ETFs", "ESG", "TER", "ISIN", "MSCI", "Anleihen", "Sparplan", "Basisinformationsblatt", "Amundi"],
+  "asr": {"model_a": "large-v3", "model_b": "medium"},
+  "clip": {"min": 30, "max": 60, "count": 3},
+  "event_link": "https://…"
+}

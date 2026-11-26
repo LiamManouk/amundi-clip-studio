@@ -1,0 +1,7 @@
+studio_out/
+*.mov
+*.mp4
+*.mp3
+*.wav
+.env
+__pycache__/
